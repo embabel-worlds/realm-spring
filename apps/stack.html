@@ -896,6 +896,8 @@ ORDER BY cvss DESC LIMIT 1000</pre></details>
                 upgrade: null, tab: 'inbox', filter: null, showDecided: false, mine: null, modules: null, languages: null, sumRuns: {}, sumStarted: {}, nav: { level: 'modules' }, loading: {} };
 
   function esc(v) { return v == null ? '' : String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
+  // An address from data, or nothing unless it is a web address.
+  function web(u) { try { return ['http:', 'https:'].indexOf(new URL(u).protocol) >= 0 ? String(u) : ''; } catch (e) { return ''; } }
   function rowsOf(r) {
     if (!r) return [];
     if (Array.isArray(r)) return r;
@@ -1307,7 +1309,7 @@ ORDER BY cvss DESC LIMIT 1000</pre></details>
 
   function bySeverity(a, b) { return SEV.indexOf(a.severity) - SEV.indexOf(b.severity) || String(a.title).localeCompare(String(b.title)); }
   function item(f, decided) {
-    var where = f.link ? '<a href="' + esc(f.link) + '" target="_blank" rel="noopener" class="mono">' + esc(f.file) + (f.line ? ':' + f.line : '') + '</a>'
+    var where = web(f.link) ? '<a href="' + esc(f.link) + '" target="_blank" rel="noopener" class="mono">' + esc(f.file) + (f.line ? ':' + f.line : '') + '</a>'
                        : (f.file ? '<span class="mono">' + esc(f.file) + (f.line ? ':' + f.line : '') + '</span>' : '');
     var acts = decided ? '<span class="tag">' + esc(decided.status) + (decided.note ? ' — ' + esc(decided.note) : '') + '</span><button data-undo="' + esc(f.id) + '">Reopen</button>'
       : '<button data-decide="done" data-id="' + esc(f.id) + '">Done</button><button data-decide="snoozed" data-id="' + esc(f.id) + '">Snooze</button><button data-decide="wontfix" data-id="' + esc(f.id) + '">Won\'t fix</button>';
@@ -1405,7 +1407,7 @@ ORDER BY cvss DESC LIMIT 1000</pre></details>
     function showAdvisories() {
       if (!state.advisories) return;
       $('advlist').className = ''; $('advlist').innerHTML = table(state.advisories, [['title', 'Advisory'], ['detail', 'Ids'], ['fix', 'Fix'],
-        ['link', '', function (r) { return r.link ? '<a target="_blank" rel="noopener" href="' + esc(r.link) + '">details</a>' : ''; }]]);
+        ['link', '', function (r) { return web(r.link) ? '<a target="_blank" rel="noopener" href="' + esc(r.link) + '">details</a>' : ''; }]]);
     }
   }
   function table(rows, cols) {
@@ -1414,7 +1416,7 @@ ORDER BY cvss DESC LIMIT 1000</pre></details>
       return '<tr>' + cols.map(function (c) { return '<td>' + (c[2] ? c[2](r) : esc(Array.isArray(r[c[0]]) ? r[c[0]].join(', ') : r[c[0]])) + '</td>'; }).join('') + '</tr>';
     }).join('') + '</table>';
   }
-  function at(r) { return r.link ? '<a class="mono" target="_blank" rel="noopener" href="' + esc(r.link) + '">' + esc(r.file) + ':' + esc(r.line) + '</a>' : '<span class="mono">' + esc(r.file) + ':' + esc(r.line) + '</span>'; }
+  function at(r) { return web(r.link) ? '<a class="mono" target="_blank" rel="noopener" href="' + esc(r.link) + '">' + esc(r.file) + ':' + esc(r.line) + '</a>' : '<span class="mono">' + esc(r.file) + ':' + esc(r.line) + '</span>'; }
   /*
    * A panel that is still being read: what is being read and for how long, redrawn every second, and
    * the reason if it fails. `key` is the state slot the rows land in.
@@ -1618,7 +1620,7 @@ ORDER BY cvss DESC LIMIT 1000</pre></details>
                '<span class="m">' + (entries.every(settled) ? 'writing…' : 'Written once its files’ summaries are: ' + entries.filter(settled).length + ' of ' + entries.length + ' so far.') + '</span>') +
              sumProgress(entries, 'files', state.sumStarted[fk])) +
         '<div class="sub" style="margin-bottom:10px">' + fs.length + ' file(s).</div>' + table(fs, [
-        ['file', 'File', function (r) { return r.link ? '<a class="mono" target="_blank" rel="noopener" href="' + esc(r.link) + '">' + esc(r.file) + '</a>' : '<span class="mono">' + esc(r.file) + '</span>'; }],
+        ['file', 'File', function (r) { return web(r.link) ? '<a class="mono" target="_blank" rel="noopener" href="' + esc(r.link) + '">' + esc(r.file) + '</a>' : '<span class="mono">' + esc(r.file) + '</span>'; }],
         ['summary', 'What it is for', function (r) { return sumOff || !CODE_EXT[r.language] ? '<span class="m">—</span>' : sumCell(sumOf('file', r.path), '<span class="m">queued</span>'); }],
         ['language', 'Language']]);
     }
@@ -1645,7 +1647,7 @@ ORDER BY cvss DESC LIMIT 1000</pre></details>
    * What the application is made of, read from its source: one section per question, each read only
    * when it is opened.
    */
-  function where(r) { var f = String(r.path || '').split('/').pop() + ':' + r.line; return r.link ? '<a class="mono" target="_blank" rel="noopener" href="' + esc(r.link) + '">' + esc(f) + '</a>' : '<span class="mono">' + esc(f) + '</span>'; }
+  function where(r) { var f = String(r.path || '').split('/').pop() + ':' + r.line; return web(r.link) ? '<a class="mono" target="_blank" rel="noopener" href="' + esc(r.link) + '">' + esc(f) + '</a>' : '<span class="mono">' + esc(f) + '</span>'; }
   function mono(k) { return function (r) { return '<span class="mono">' + esc(r[k]) + '</span>'; }; }
   function member(r) { return '<span class="mono">' + esc(r['class']) + (r.handler || r.member || r.method ? '.' + esc(r.handler || r.member || r.method) : '') + '</span>'; }
   var APP = [
@@ -1728,11 +1730,11 @@ ORDER BY cvss DESC LIMIT 1000</pre></details>
         ans ? '<div class="sumbox"><div class="k">Answer, written by the appliance’s model from the ' + (ans.titles || []).length + ' passages numbered below. Check it against them.</div><div class="t">' + esc(ans.answer) + '</div></div>' : '') +
         '<h3 style="margin:12px 0 8px">Passages</h3>' + (a.docs.error ? '<div class="note warn">' + esc(a.docs.error) + '</div>' : !a.docs.rows.length ? '<div class="empty">Nothing close was found in the documents indexed.</div>' :
         a.docs.rows.map(function (r, i) {
-          var link = /^https?:/.test(r.page) ? '<a target="_blank" rel="noopener" href="' + esc(r.page) + '">' + esc(r.title) + '</a>' : esc(r.title);
+          var link = web(r.page) ? '<a target="_blank" rel="noopener" href="' + esc(r.page) + '">' + esc(r.title) + '</a>' : esc(r.title);
           return '<div class="sumbox"><div class="k">[' + (i + 1) + '] ' + link + ' <span class="kind">' + esc(r.source) + '</span></div><div class="t">' + esc(r.passage) + '</div></div>';
         }).join('')) +
         '<h3 style="margin:14px 0 8px">Issues in the Spring projects</h3>' + (a.issues.error ? '<div class="note warn">' + esc(a.issues.error) + '</div>' : !a.issues.rows.length ? '<div class="empty">None matched. Try fewer, more distinctive words.</div>' :
-        table(a.issues.rows, [['repository', 'Project'], ['title', 'Issue', function (r) { return '<a target="_blank" rel="noopener" href="' + esc(r.link) + '">#' + esc(r.number) + ' ' + esc(r.title) + '</a>'; }], ['state', 'State'], ['milestone', 'Fixed in'], ['opened', 'Opened']]));
+        table(a.issues.rows, [['repository', 'Project'], ['title', 'Issue', function (r) { var name = '#' + esc(r.number) + ' ' + esc(r.title); return web(r.link) ? '<a target="_blank" rel="noopener" href="' + esc(r.link) + '">' + name + '</a>' : name; }], ['state', 'State'], ['milestone', 'Fixed in'], ['opened', 'Opened']]));
     }
     $('panel').innerHTML = picker + box + body;
     $('askgo').addEventListener('click', function () { runAsk($('ask').value.trim()); });

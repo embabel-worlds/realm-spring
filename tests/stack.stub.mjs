@@ -101,7 +101,8 @@ const FIX = {
 /* mode: bigProject (a package's summary cannot be gathered) | slowSum (file summaries take 1.5 s) | ok | configFails | slowBeans | behind (project on 4.0.3) | mine (one project already kept) */
 const stub = (mode) => `
   window.__calls = []; window.__writes = [];
-  const FIX = ${JSON.stringify(FIX)}; const MODE = ${JSON.stringify(mode)};
+  const MODE = ${JSON.stringify(mode)};
+  const FIX = JSON.parse(${JSON.stringify(JSON.stringify(FIX))}, (k, v) => MODE === 'links' && (k === 'link' || k === 'page') && v ? 'javascript:void(0)' : v);
   const wait = (ms) => new Promise(r => setTimeout(r, ms));
   window.embabel = { views: { invoke: async (name, args) => {
     window.__calls.push(name + ':' + JSON.stringify(args || {}));
@@ -169,6 +170,26 @@ try {
   await finished(page);
   ok(await page.locator('#progress .partial').count() === 0, 'a project whose results are whole says nothing about partial ones');
   await page.close();
+
+  console.log('links from data');
+  for (const [mode, linked] of [['ok', true], ['links', false]]) {
+    ({ page, errors } = await open(browser, mode));
+    await finished(page);
+    const hrefs = async () => (await page.locator('#panel a[target="_blank"]').evaluateAll((els) => els.map((a) => a.getAttribute('href')))).filter((h) => !h.startsWith('/'));
+    await page.click('[data-tab="app"]');
+    await page.click('#panel [data-app="endpoints"]');
+    await page.waitForFunction(() => document.querySelector('#panel')?.textContent.includes('/cart'));
+    const seen = await hrefs();
+    await page.click('#panel [data-app="ask"]');
+    await page.fill('#ask', 'jackson 3');
+    await page.click('#askgo');
+    await page.waitForFunction(() => document.querySelector('#panel')?.textContent.includes('Check it against them'));
+    ok((await text(page, '#panel')).includes('#47695 ObjectMapper bean missing'), 'the issue is named whether or not it is a link');
+    seen.push(...await hrefs());
+    ok(linked ? seen.length > 2 && seen.every((h) => h.startsWith('https://')) : seen.length === 0, linked ? `every link from data is a web address (${seen.length})` : `an address of another kind is never a link (${seen.length})`);
+    ok(errors.length === 0, 'no console errors');
+    await page.close();
+  }
 
   console.log('a project on the newest release');
   ({ page, errors } = await open(browser, 'ok'));

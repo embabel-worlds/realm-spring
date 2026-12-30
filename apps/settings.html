@@ -178,6 +178,8 @@ LIMIT 500
   var state = { project: null, tab: 'set', set: null, notable: null, all: null, problems: null, needed: null, filter: '', run: 0 };
   function $(id) { return document.getElementById(id); }
   function esc(v) { return v == null ? '' : String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
+  // An address from data, or nothing unless it is a web address.
+  function web(u) { try { return ['http:', 'https:'].indexOf(new URL(u).protocol) >= 0 ? String(u) : ''; } catch (e) { return ''; } }
   function rowsOf(r) {
     if (!r) return [];
     if (Array.isArray(r)) return r;
@@ -262,7 +264,7 @@ LIMIT 500
       out += '<tr class="click" data-set="' + i + '"><td><span class="mono">' + esc(s.key) + '</span> ' + tag +
         (s.description ? '<div class="desc">' + esc(s.description) + '</div>' : '') + '<div id="who-' + i + '"></div></td>' +
         '<td class="mono val">' + esc(s.value) + '</td><td>' + instead + '</td>' +
-        '<td class="mono"><a href="' + esc(s.link || '#') + '" target="_blank" rel="noopener">' + esc(s.file) + ':' + esc(s.line) + '</a></td></tr>';
+        '<td class="mono"><a href="' + esc(web(s.link) || '#') + '" target="_blank" rel="noopener">' + esc(s.file) + ':' + esc(s.line) + '</a></td></tr>';
     });
     return out + '</tbody></table></div>';
   }
@@ -304,7 +306,7 @@ LIMIT 500
     if (!state.problems.length) return '<div class="state">Every setting in the files is one something binds.</div>';
     var out = '<div class="card"><div class="sub">These are in the files and change nothing. The application runs on the default for whatever they were meant to set.</div><table><thead><tr><th>Setting</th><th>What to do</th><th>Where</th></tr></thead><tbody>';
     state.problems.forEach(function (p) {
-      out += '<tr><td><b>' + esc(p.title) + '</b><div class="desc">' + esc(p.detail) + '</div></td><td>' + esc(p.fix) + '</td><td class="mono"><a href="' + esc(p.link || '#') +
+      out += '<tr><td><b>' + esc(p.title) + '</b><div class="desc">' + esc(p.detail) + '</div></td><td>' + esc(p.fix) + '</td><td class="mono"><a href="' + esc(web(p.link) || '#') +
         '" target="_blank" rel="noopener">' + esc(String(p.file).split('/').pop()) + ':' + esc(p.line) + '</a></td></tr>';
     });
     return out + '</tbody></table></div>';
@@ -317,7 +319,7 @@ LIMIT 500
     state.needed.forEach(function (n) {
       var pill = n.supplied === 'by nothing in the repository' ? 'p-red' : n.supplied === 'in a file' ? 'p-green' : 'p-dim';
       var how = n.supplied === 'in a file' ? ' <span class="dim mono">' + esc(shown(n.files)) + '</span>' : n.fallback != null ? ' <span class="dim mono">' + esc(n.fallback) + '</span>' : '';
-      out += '<tr><td class="mono">' + esc(n.key) + '</td><td><span class="pill ' + pill + '">' + esc(n.supplied) + '</span>' + how + '</td><td class="mono"><a href="' + esc(n.link || '#') +
+      out += '<tr><td class="mono">' + esc(n.key) + '</td><td><span class="pill ' + pill + '">' + esc(n.supplied) + '</span>' + how + '</td><td class="mono"><a href="' + esc(web(n.link) || '#') +
         '" target="_blank" rel="noopener">' + esc(String(n.class).split('.').pop()) + ':' + esc(n.line) + '</a></td></tr>';
     });
     return out + '</tbody></table></div>';
@@ -335,7 +337,7 @@ LIMIT 500
     embabel.views.invoke('GitBlameLine', { file: state.project + '!' + s.path, line: s.line }).then(rowsOf).then(function (rows) {
       var b = rows[0];
       asked[id] = b ? 'Set by <b>' + esc(b.author) + '</b>' + (b.authorKind && b.authorKind !== 'human' ? ' <span class="pill p-amber">with a coding agent</span>' : '') +
-          ' on ' + esc(String(b.at).slice(0, 10)) + ': <a href="' + esc(b.link || '#') + '" target="_blank" rel="noopener">' + esc(b.title) + '</a>' +
+          ' on ' + esc(String(b.at).slice(0, 10)) + ': <a href="' + esc(web(b.link) || '#') + '" target="_blank" rel="noopener">' + esc(b.title) + '</a>' +
           (b.boundary ? ' <span class="dim">(this commit or an older one: the history read ends here)</span>' : '')
         : 'The history has no change for this line.';
       paint(asked[id]);
