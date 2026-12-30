@@ -895,7 +895,7 @@ ORDER BY cvss DESC LIMIT 1000</pre></details>
   var state = { project: null, stack: null, lines: [], findings: [], triage: {}, beans: null, profiles: null, target: null,
                 upgrade: null, tab: 'inbox', filter: null, showDecided: false, mine: null, modules: null, languages: null, sumRuns: {}, sumStarted: {}, nav: { level: 'modules' }, loading: {} };
 
-  function esc(v) { return v == null ? '' : String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function esc(v) { return v == null ? '' : String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
   function rowsOf(r) {
     if (!r) return [];
     if (Array.isArray(r)) return r;

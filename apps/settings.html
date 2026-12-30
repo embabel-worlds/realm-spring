@@ -177,7 +177,7 @@ LIMIT 500
   ];
   var state = { project: null, tab: 'set', set: null, notable: null, all: null, problems: null, needed: null, filter: '', run: 0 };
   function $(id) { return document.getElementById(id); }
-  function esc(v) { return v == null ? '' : String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function esc(v) { return v == null ? '' : String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
   function rowsOf(r) {
     if (!r) return [];
     if (Array.isArray(r)) return r;
