@@ -24,7 +24,8 @@ const URL_ = `${ORIGIN}/apps/realm-spring/settings.html`;
 
 const stub = (mode) => `
   window.__calls = [];
-  const FIX = ${JSON.stringify(FIX)}; const MODE = ${JSON.stringify(mode)};
+  const MODE = ${JSON.stringify(mode)};
+  const FIX = JSON.parse(${JSON.stringify(JSON.stringify(FIX))}, (k, v) => MODE === 'links' && k === 'link' ? 'javascript:void(0)' : v);
   const wait = (ms) => new Promise(r => setTimeout(r, ms));
   window.embabel = { views: { invoke: async (name, args) => {
     window.__calls.push(name + ':' + JSON.stringify(args));
@@ -122,6 +123,24 @@ try {
   ok((await page.locator('#panel').innerText()).includes('Every setting in the files'), 'no problems is said in words');
   ok(errors.length === 0, 'no console errors');
   await page.close();
+
+  console.log('links');
+  for (const [mode, linked] of [['ok', true], ['links', false]]) {
+    ({ page, errors } = await open(browser, mode));
+    await page.waitForSelector('tr[data-set]');
+    await page.locator('tr[data-set]', { hasText: 'max-pool-size' }).click();
+    await page.waitForSelector('.who a');
+    let web = 0, other = 0;
+    for (const tab of [0, 2, 3]) {
+      if (tab) await page.locator('.stat').nth(tab).click();
+      const hrefs = await page.locator('#panel a[target="_blank"]').evaluateAll((els) => els.map((a) => a.getAttribute('href')));
+      web += hrefs.filter((h) => h.startsWith('https://')).length;
+      other += hrefs.filter((h) => !h.startsWith('https://') && h !== '#').length;
+    }
+    ok(other === 0 && (web > 0) === linked, linked ? `every link from data is a web address (${web})` : 'an address of another kind is never a link');
+    ok(errors.length === 0, 'no console errors');
+    await page.close();
+  }
 
   console.log('error');
   ({ page, errors } = await open(browser, 'error'));
